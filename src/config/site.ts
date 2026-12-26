@@ -27,7 +27,7 @@ export const siteConfig = {
   stats: {
     rating: "4.98",
     reviewsCount: 412,
-    mastersCount: 4,
+    mastersCount: 8,
     visitsTotal: "12 400+",
   },
 } as const;
