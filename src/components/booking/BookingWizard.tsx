@@ -19,13 +19,11 @@ import { useMemo, useState } from "react";
 import { z } from "zod";
 import { formatPriceUzs, siteConfig } from "@/config/site";
 import {
-  BARBERS,
-  SERVICE_CATEGORIES,
-  SERVICES,
-  getBarberBySlug,
   getMockSlotsForBarberDate,
   getMockUpcomingDays,
-  getServiceBySlug,
+  type BarberItem,
+  type ServiceCategoryItem,
+  type ServiceItem,
 } from "@/data/mock-barbershop";
 import { cn } from "@/lib/cn";
 
@@ -62,12 +60,25 @@ function makeLinkToken(): string {
   return result;
 }
 
-export function BookingWizard() {
+interface BookingWizardProps {
+  categories: ServiceCategoryItem[];
+  services: ServiceItem[];
+  barbers: BarberItem[];
+}
+
+export function BookingWizard({
+  categories,
+  services,
+  barbers,
+}: BookingWizardProps) {
   const searchParams = useSearchParams();
   const upcomingDays = useMemo(() => getMockUpcomingDays(7), []);
 
-  const initialService = getServiceBySlug(searchParams.get("service") ?? "");
-  const initialBarber = getBarberBySlug(searchParams.get("barber") ?? "");
+  const findService = (slug: string) => services.find((s) => s.slug === slug);
+  const findBarber = (slug: string) => barbers.find((b) => b.slug === slug);
+
+  const initialService = findService(searchParams.get("service") ?? "");
+  const initialBarber = findBarber(searchParams.get("barber") ?? "");
   const initialDateParam = searchParams.get("date");
   const initialDate =
     upcomingDays.find((d) => d.iso === initialDateParam)?.iso ??
@@ -105,19 +116,19 @@ export function BookingWizard() {
     token: string;
   } | null>(null);
 
-  const selectedService = getServiceBySlug(selectedServiceSlug);
+  const selectedService = findService(selectedServiceSlug);
   const isAnyBarber = selectedBarberSlug === "any";
   const selectedBarber = isAnyBarber
-    ? BARBERS[0]
-    : getBarberBySlug(selectedBarberSlug);
+    ? barbers[0]
+    : findBarber(selectedBarberSlug);
   const effectiveBarberSlug = isAnyBarber
-    ? BARBERS[0]?.slug ?? "timur-alimov"
-    : selectedBarberSlug || BARBERS[0]?.slug || "timur-alimov";
+    ? barbers[0]?.slug ?? "timur-alimov"
+    : selectedBarberSlug || barbers[0]?.slug || "timur-alimov";
 
   const filteredServices =
     categoryFilter === "all"
-      ? SERVICES
-      : SERVICES.filter((s) => s.categorySlug === categoryFilter);
+      ? services
+      : services.filter((s) => s.categorySlug === categoryFilter);
 
   const slots = useMemo(
     () => getMockSlotsForBarberDate(effectiveBarberSlug, selectedDate),
@@ -243,7 +254,7 @@ export function BookingWizard() {
                 >
                   Все
                 </button>
-                {SERVICE_CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
@@ -361,7 +372,7 @@ export function BookingWizard() {
               </button>
 
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {BARBERS.map((barber) => {
+                {barbers.map((barber) => {
                   const isSelected = selectedBarberSlug === barber.slug;
                   return (
                     <button

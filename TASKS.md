@@ -57,13 +57,13 @@
 ---
 
 ## Этап 3: База данных Neon PostgreSQL + Prisma ORM и `btree_gist`
-- [ ] Установить backend-зависимости (`prisma`, `@prisma/client`, `@prisma/adapter-pg`, `pg`, `bcryptjs`, `jose`, `recharts`, `grammy`, `openai`, `vitest`)
-- [ ] Создать `.env.example` и singleton `src/lib/prisma.ts`
-- [ ] Описать полную схему `prisma/schema.prisma` (все модели, enums, индексы, уникальность `NotificationLog (bookingId, type)`)
-- [ ] Подготовить SQL-миграцию с `CREATE EXTENSION IF NOT EXISTS btree_gist;` и `EXCLUDE USING gist` constraint на `Booking` (`status IN ('PENDING', 'CONFIRMED')`)
-- [ ] Написать идемпотентный `prisma/seed.ts` (админ, 4 барбера с аккаунтами ЛК, портфолио, категории, услуги, регулярные графики, примеры исключений, отзывы)
-- [ ] Переключить публичные страницы (`/`, `/services`, `/barbers`, `/barbers/[slug]`, `/about`, `/contacts`) с mock-данных на реальную БД
-- [ ] Прогнать проверки: `lint`, `tsc --noEmit`, `build`
+- [x] Установить backend-зависимости (`prisma`, `@prisma/client`, `pg`, `bcryptjs`, `jose`, `recharts`, `grammy`, `openai`, `vitest@3`)
+- [x] Создать `.env.example` и singleton `src/lib/prisma.ts`
+- [x] Описать полную схему `prisma/schema.prisma` (все модели, enums, индексы, уникальность `NotificationLog (bookingId, type)`)
+- [x] Подготовить и применить к Neon SQL-миграцию с `CREATE EXTENSION IF NOT EXISTS btree_gist;` и `EXCLUDE USING gist` constraint на `Booking` (`status IN ('PENDING', 'CONFIRMED')`)
+- [x] Написать и выполнить идемпотентный `prisma/seed.ts` (админ, 8 барберов с аккаунтами ЛК, портфолио, категории, услуги, регулярные графики, примеры исключений, отзывы)
+- [x] Переключить публичные страницы (`/`, `/services`, `/barbers`, `/barbers/[slug]`, `/booking`) с mock-данных на реальную БД
+- [x] Прогнать проверки: `lint`, `tsc --noEmit`, `build`
 
 ---
 

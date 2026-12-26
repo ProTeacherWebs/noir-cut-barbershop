@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ServicesCatalog } from "@/components/site/ServicesCatalog";
 import { siteConfig } from "@/config/site";
-import { SERVICE_CATEGORIES, SERVICES } from "@/data/mock-barbershop";
+import { getPublicServicesData } from "@/lib/public-data";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: `Услуги и цены — ${siteConfig.name}`,
@@ -11,14 +13,16 @@ export const metadata: Metadata = {
     "Полный каталог мужских стрижек, королевского бритья, моделирования бороды, комплексов и ухода в NOIR CUT.",
 };
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const { categories, services } = await getPublicServicesData();
+
   return (
     <div className="bg-canvas pb-24 pt-32 sm:pb-32 sm:pt-40">
       <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col justify-between gap-8 pb-12 lg:flex-row lg:items-end">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-brass">
-              01 / Каталог услуг · {SERVICES.length} позиций
+              01 / Каталог услуг · {services.length} позиций
             </p>
             <h1 className="mt-4 font-display text-5xl font-normal leading-[0.94] tracking-[-0.025em] text-ivory sm:text-6xl lg:text-7xl">
               Услуги и <span className="italic text-brass">прайс</span>
@@ -31,7 +35,7 @@ export default function ServicesPage() {
           </p>
         </div>
 
-        <ServicesCatalog categories={SERVICE_CATEGORIES} services={SERVICES} />
+        <ServicesCatalog categories={categories} services={services} />
 
         {/* Нижний блок быстрой записи */}
         <div className="mt-16 flex flex-col items-start justify-between gap-8 border border-white/[0.09] bg-surface p-8 sm:p-12 lg:flex-row lg:items-center">

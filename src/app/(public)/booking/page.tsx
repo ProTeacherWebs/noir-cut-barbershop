@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BookingWizard } from "@/components/booking/BookingWizard";
 import { siteConfig } from "@/config/site";
+import { getPublicBookingData } from "@/lib/public-data";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: `Онлайн-запись — ${siteConfig.name}`,
@@ -18,7 +21,9 @@ function BookingSkeleton() {
   );
 }
 
-export default function BookingPage() {
+export default async function BookingPage() {
+  const { categories, services, barbers } = await getPublicBookingData();
+
   return (
     <div className="bg-canvas pb-24 pt-32 sm:pb-32 sm:pt-40">
       <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
@@ -36,7 +41,11 @@ export default function BookingPage() {
         </div>
 
         <Suspense fallback={<BookingSkeleton />}>
-          <BookingWizard />
+          <BookingWizard
+            categories={categories}
+            services={services}
+            barbers={barbers}
+          />
         </Suspense>
       </div>
     </div>

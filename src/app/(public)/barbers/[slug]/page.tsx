@@ -13,16 +13,16 @@ import { notFound } from "next/navigation";
 import { BarberPortfolioSlider } from "@/components/site/BarberPortfolioSlider";
 import { formatPriceUzs, siteConfig } from "@/config/site";
 import {
-  BARBERS,
-  SERVICES,
-  getBarberBySlug,
   getMockSlotsForBarberDate,
   getMockUpcomingDays,
-  getReviewsForBarber,
 } from "@/data/mock-barbershop";
+import { getPublicBarberBySlug, getPublicBarbers } from "@/lib/public-data";
 
-export function generateStaticParams() {
-  return BARBERS.map((barber) => ({ slug: barber.slug }));
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  const barbers = await getPublicBarbers();
+  return barbers.map((barber) => ({ slug: barber.slug }));
 }
 
 export async function generateMetadata({
@@ -31,7 +31,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const barber = getBarberBySlug(slug);
+  const { barber } = await getPublicBarberBySlug(slug);
   if (!barber) {
     return { title: `Мастер не найден — ${siteConfig.name}` };
   }
@@ -47,13 +47,13 @@ export default async function BarberProfilePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const barber = getBarberBySlug(slug);
+  const { barber, reviews, services: barberServices } =
+    await getPublicBarberBySlug(slug);
 
   if (!barber) {
     notFound();
   }
 
-  const reviews = getReviewsForBarber(barber.id);
   const upcomingDays = getMockUpcomingDays(2);
   const slotGroups = upcomingDays.map((day) => ({
     day,
@@ -61,7 +61,6 @@ export default async function BarberProfilePage({
       .filter((slot) => slot.available)
       .slice(0, 6),
   }));
-  const barberServices = SERVICES.slice(0, 6);
 
   return (
     <div className="bg-canvas pb-24 pt-28 sm:pb-32 sm:pt-36">

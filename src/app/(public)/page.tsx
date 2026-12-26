@@ -5,26 +5,25 @@ import { HeroSection } from "@/components/site/HeroSection";
 import { MastersShowcase } from "@/components/site/MastersShowcase";
 import { ReviewsSlider } from "@/components/site/ReviewsSlider";
 import { ServicesShowcase } from "@/components/site/ServicesShowcase";
-import {
-  BARBERS,
-  FEATURED_SERVICES,
-  PRIMARY_NEXT_SLOT,
-  REVIEWS,
-  SERVICES,
-} from "@/data/mock-barbershop";
+import { getPublicHomeData } from "@/lib/public-data";
 
-export default function HomePage() {
+export const revalidate = 60;
+
+export default async function HomePage() {
+  const { featuredServices, totalServicesCount, barbers, reviews, nextSlot } =
+    await getPublicHomeData();
+
   return (
     <>
-      <HeroSection nextSlot={PRIMARY_NEXT_SLOT} />
+      <HeroSection nextSlot={nextSlot} />
       <Marquee />
       <ServicesShowcase
-        services={FEATURED_SERVICES}
-        totalCount={SERVICES.length}
+        services={featuredServices}
+        totalCount={totalServicesCount}
       />
-      <MastersShowcase barbers={BARBERS} />
+      <MastersShowcase barbers={barbers} />
       <AtmosphereBento />
-      <ReviewsSlider reviews={REVIEWS} />
+      <ReviewsSlider reviews={reviews} />
       <ContactsCtaSection />
     </>
   );
