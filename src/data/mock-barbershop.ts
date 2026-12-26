@@ -339,6 +339,13 @@ export const BARBERS: BarberItem[] = [
         caption: "Свет и пространство основного зала NOIR CUT",
         sortOrder: 2,
       },
+      {
+        id: "pf-a3",
+        barberId: "brb-artur",
+        imageUrl: "/images/hero-craft.jpg",
+        caption: "Финальная текстурная укладка после стрижки",
+        sortOrder: 3,
+      },
     ],
   },
   {
@@ -373,6 +380,13 @@ export const BARBERS: BarberItem[] = [
         imageUrl: "/images/atmosphere-tools.jpg",
         caption: "Опасное лезвие и барсучий помазок для бритья",
         sortOrder: 2,
+      },
+      {
+        id: "pf-r3",
+        barberId: "brb-ruslan",
+        imageUrl: "/images/atmosphere-interior.jpg",
+        caption: "Спокойный вечерний свет во время королевского бритья",
+        sortOrder: 3,
       },
     ],
   },
@@ -409,6 +423,13 @@ export const BARBERS: BarberItem[] = [
         caption: "Вечерняя смена в минималистичном зале",
         sortOrder: 2,
       },
+      {
+        id: "pf-d3",
+        barberId: "brb-daniel",
+        imageUrl: "/images/atmosphere-tools.jpg",
+        caption: "Триммеры и ножницы для выверенных градиентов",
+        sortOrder: 3,
+      },
     ],
   },
   {
@@ -443,6 +464,13 @@ export const BARBERS: BarberItem[] = [
         imageUrl: "/images/atmosphere-interior.jpg",
         caption: "Спокойный дневной свет в основном зале NOIR CUT",
         sortOrder: 2,
+      },
+      {
+        id: "pf-az3",
+        barberId: "brb-aziz",
+        imageUrl: "/images/atmosphere-tools.jpg",
+        caption: "Точный инструмент для работы с жёсткими волосами",
+        sortOrder: 3,
       },
     ],
   },
@@ -479,6 +507,13 @@ export const BARBERS: BarberItem[] = [
         caption: "Инструменты для точной градуировки длины",
         sortOrder: 2,
       },
+      {
+        id: "pf-m3",
+        barberId: "brb-mark",
+        imageUrl: "/images/hero-craft.jpg",
+        caption: "Удлинённый силуэт и матовая текстура",
+        sortOrder: 3,
+      },
     ],
   },
   {
@@ -514,6 +549,13 @@ export const BARBERS: BarberItem[] = [
         caption: "Вечерний ритуал ухода и распаривания",
         sortOrder: 2,
       },
+      {
+        id: "pf-s3",
+        barberId: "brb-sardor",
+        imageUrl: "/images/atmosphere-tools.jpg",
+        caption: "Японское масло и опасное лезвие для контура бороды",
+        sortOrder: 3,
+      },
     ],
   },
   {
@@ -548,6 +590,13 @@ export const BARBERS: BarberItem[] = [
         imageUrl: "/images/atmosphere-interior.jpg",
         caption: "Рабочая зона у панорамного зеркала NOIR CUT",
         sortOrder: 2,
+      },
+      {
+        id: "pf-i3",
+        barberId: "brb-ilya",
+        imageUrl: "/images/atmosphere-tools.jpg",
+        caption: "Минимализм в инструментах и стайлингах",
+        sortOrder: 3,
       },
     ],
   },
@@ -625,6 +674,58 @@ export const REVIEWS: ReviewItem[] = [
     comment:
       "Идеальный эспрессо на входе, классный интерьер без китча и безупречный сервис от записи до финишной укладки. Уровень хорошего лондонского клуба.",
     dateLabel: "22 ноября 2026",
+    adminReply:
+      "Игорь, благодарим за отзыв! Всегда рады видеть вас в нашем зале.",
+  },
+  {
+    id: "rev-7",
+    barberId: "brb-aziz",
+    barberSlug: "aziz-rasulov",
+    barberName: "Азиз Расулов",
+    clientName: "Тимур С.",
+    serviceName: "Фирменная мужская стрижка",
+    rating: 5,
+    comment:
+      "У меня очень жёсткие волосы и сложный вихор, но Азиз впервые за много лет сделал форму, которая спокойно лежит сама по себе без тонны воска.",
+    dateLabel: "19 декабря 2026",
+  },
+  {
+    id: "rev-8",
+    barberId: "brb-mark",
+    barberSlug: "mark-volkov",
+    barberName: "Марк Волков",
+    clientName: "Дмитрий Л.",
+    serviceName: "Стрижка ножницами (удлинённая)",
+    rating: 5,
+    comment:
+      "Отращивал длину полгода и боялся, что всё снимут машинкой. Марк аккуратно собрал силуэт ножницами, объяснил как сушить феном и подобрал матовую пасту.",
+    dateLabel: "16 декабря 2026",
+    adminReply:
+      "Дмитрий, спасибо за доверие! Ждём на плановую коррекцию через 4 недели.",
+  },
+  {
+    id: "rev-9",
+    barberId: "brb-sardor",
+    barberSlug: "sardor-nasimov",
+    barberName: "Сардор Насимов",
+    clientName: "Ойбек Н.",
+    serviceName: "Моделирование бороды",
+    rating: 5,
+    comment:
+      "Отличное чувство симметрии. Сардор выровнял линию челюсти и подсказал, как ухаживать за бородой дома между визитами.",
+    dateLabel: "12 декабря 2026",
+  },
+  {
+    id: "rev-10",
+    barberId: "brb-ilya",
+    barberSlug: "ilya-morozov",
+    barberName: "Илья Морозов",
+    clientName: "Артём Р.",
+    serviceName: "Архитектурный Skin Fade",
+    rating: 5,
+    comment:
+      "Свежий взгляд и очень чистая техника. Переход от нуля идеально ровный, атмосфера максимально расслабленная и без суеты.",
+    dateLabel: "8 декабря 2026",
   },
 ];
 
@@ -638,3 +739,122 @@ export const PRIMARY_NEXT_SLOT = {
   dateLabel: "Сегодня",
   time: "14:30",
 };
+
+export interface UpcomingDay {
+  iso: string;
+  label: string;
+  dayName: string;
+  dayNumber: string;
+  monthShort: string;
+}
+
+export interface MockSlotItem {
+  time: string;
+  available: boolean;
+  period: "morning" | "day" | "evening";
+}
+
+export function getBarberBySlug(slug: string): BarberItem | undefined {
+  return BARBERS.find((barber) => barber.slug === slug);
+}
+
+export function getServiceBySlug(slug: string): ServiceItem | undefined {
+  return SERVICES.find((service) => service.slug === slug);
+}
+
+export function getReviewsForBarber(barberId: string): ReviewItem[] {
+  return REVIEWS.filter((review) => review.barberId === barberId);
+}
+
+const WEEKDAYS_SHORT = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+const MONTHS_SHORT = [
+  "янв",
+  "фев",
+  "мар",
+  "апр",
+  "май",
+  "июн",
+  "июл",
+  "авг",
+  "сен",
+  "окт",
+  "ноя",
+  "дек",
+];
+
+export function getMockUpcomingDays(count = 7): UpcomingDay[] {
+  const days: UpcomingDay[] = [];
+  const now = new Date();
+  const tashkentDateStr = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tashkent",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+
+  const [y, m, d] = tashkentDateStr.split("-").map(Number);
+  const baseUtc = Date.UTC(y ?? 2026, (m ?? 1) - 1, d ?? 1);
+
+  for (let i = 0; i < count; i++) {
+    const dt = new Date(baseUtc + i * 86_400_000);
+    const iso = dt.toISOString().slice(0, 10);
+    const dayName = WEEKDAYS_SHORT[dt.getUTCDay()] ?? "";
+    const dayNumber = String(dt.getUTCDate()).padStart(2, "0");
+    const monthShort = MONTHS_SHORT[dt.getUTCMonth()] ?? "";
+    const label =
+      i === 0 ? "Сегодня" : i === 1 ? "Завтра" : `${dayName}, ${dayNumber} ${monthShort}`;
+
+    days.push({ iso, label, dayName, dayNumber, monthShort });
+  }
+
+  return days;
+}
+
+const BASE_TIMES = [
+  "10:00",
+  "10:30",
+  "11:00",
+  "11:30",
+  "12:00",
+  "12:30",
+  "13:00",
+  "13:30",
+  "14:30",
+  "15:00",
+  "15:30",
+  "16:00",
+  "16:30",
+  "17:00",
+  "17:30",
+  "18:00",
+  "18:30",
+  "19:00",
+  "19:30",
+  "20:00",
+];
+
+function simpleHash(input: string): number {
+  let hash = 0;
+  for (let i = 0; i < input.length; i++) {
+    hash = (hash * 31 + input.charCodeAt(i)) % 100_003;
+  }
+  return hash;
+}
+
+export function getMockSlotsForBarberDate(
+  barberSlug: string,
+  dateIso: string,
+): MockSlotItem[] {
+  const seed = simpleHash(`${barberSlug}:${dateIso}`);
+  return BASE_TIMES.map((time, idx) => {
+    const hour = Number.parseInt(time.slice(0, 2), 10);
+    const period: MockSlotItem["period"] =
+      hour < 12 ? "morning" : hour < 17 ? "day" : "evening";
+    const busy = (seed + idx * 7) % 5 === 0 || (seed + idx * 3) % 11 === 0;
+    return {
+      time,
+      available: !busy,
+      period,
+    };
+  });
+}
