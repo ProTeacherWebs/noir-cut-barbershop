@@ -128,7 +128,7 @@ export function AmbientBrassCanvas({
 
     let rafId = 0;
     let isVisible = true;
-    const clock = new THREE.Clock();
+    const startMs = performance.now();
 
     const renderFrame = () => {
       if (!isVisible) {
@@ -136,7 +136,7 @@ export function AmbientBrassCanvas({
         return;
       }
 
-      const elapsed = clock.getElapsedTime();
+      const elapsed = (performance.now() - startMs) / 1000;
       const progress = progressRef.current;
 
       const posAttr = geometry.getAttribute("position") as THREE.BufferAttribute;

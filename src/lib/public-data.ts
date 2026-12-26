@@ -13,6 +13,8 @@ import {
   type ServiceItem,
 } from "@/data/mock-barbershop";
 import { prisma } from "@/lib/prisma";
+import { findNearestAvailableSlot, getBarberDaySlots } from "@/lib/slots";
+import { getUpcomingSalonDays } from "@/lib/time";
 
 const DATE_FORMATTER = new Intl.DateTimeFormat("ru-RU", {
   day: "numeric",
@@ -240,7 +242,24 @@ export async function getPublicBarbers(): Promise<BarberItem[]> {
       return BARBERS;
     }
 
-    return barbers.map((barber, idx) => mapBarber(barber, idx, "signature-cut"));
+    const baseBarbers = barbers.map((barber, idx) =>
+      mapBarber(barber, idx, "signature-cut"),
+    );
+
+    const nearestSlots = await Promise.all(
+      baseBarbers.map((b) => findNearestAvailableSlot(b.id, undefined, 7)),
+    );
+
+    return baseBarbers.map((b, idx) => {
+      const slot = nearestSlots[idx];
+      if (!slot) return b;
+      return {
+        ...b,
+        nextSlotLabel: slot.label,
+        nextSlotDate: slot.date,
+        nextSlotTime: slot.time,
+      };
+    });
   } catch (error) {
     console.error("[public-data] getPublicBarbers fallback:", error);
     return BARBERS;
@@ -251,13 +270,32 @@ export async function getPublicBarberBySlug(slug: string): Promise<{
   barber: BarberItem | null;
   reviews: ReviewItem[];
   services: ServiceItem[];
+  upcomingSlotGroups: {
+    day: {
+      iso: string;
+      label: string;
+      dayName: string;
+      dayNumber: string;
+      monthShort: string;
+    };
+    isWorkingDay: boolean;
+    closedLabel: string | null;
+    slots: string[];
+  }[];
 }> {
+  const fallbackDays = getUpcomingSalonDays(2);
   if (!hasDatabase()) {
     const barber = getBarberBySlug(slug) ?? null;
     return {
       barber,
       reviews: barber ? getReviewsForBarber(barber.id) : [],
       services: SERVICES.slice(0, 6),
+      upcomingSlotGroups: fallbackDays.map((day) => ({
+        day,
+        isWorkingDay: true,
+        closedLabel: null,
+        slots: ["11:00", "12:30", "15:00", "16:30", "18:00"],
+      })),
     };
   }
 
@@ -288,7 +326,7 @@ export async function getPublicBarberBySlug(slug: string): Promise<{
     });
 
     if (!row || !row.isActive) {
-      return { barber: null, reviews: [], services: [] };
+      return { barber: null, reviews: [], services: [], upcomingSlotGroups: [] };
     }
 
     const mappedServices: ServiceItem[] = row.services.map((link) => ({
@@ -297,10 +335,43 @@ export async function getPublicBarberBySlug(slug: string): Promise<{
       durationMinutes: link.customDurationMinutes ?? link.service.durationMinutes,
     }));
 
+    const firstServiceId = mappedServices[0]?.id;
+    const [nearest, ...daySlotResults] = await Promise.all([
+      findNearestAvailableSlot(row.id, firstServiceId, 7),
+      ...fallbackDays.map((day) =>
+        getBarberDaySlots({
+          barberId: row.id,
+          serviceId: firstServiceId,
+          dateIso: day.iso,
+        }),
+      ),
+    ]);
+
+    const mappedBarber = mapBarber(
+      row,
+      row.sortOrder - 1,
+      mappedServices[0]?.slug ?? "signature-cut",
+    );
+
+    if (nearest) {
+      mappedBarber.nextSlotLabel = nearest.label;
+      mappedBarber.nextSlotDate = nearest.date;
+      mappedBarber.nextSlotTime = nearest.time;
+    }
+
     return {
-      barber: mapBarber(row, row.sortOrder - 1, mappedServices[0]?.slug ?? "signature-cut"),
+      barber: mappedBarber,
       reviews: row.reviews.map(mapReview),
       services: mappedServices.slice(0, 6),
+      upcomingSlotGroups: fallbackDays.map((day, idx) => {
+        const res = daySlotResults[idx];
+        return {
+          day,
+          isWorkingDay: res?.isWorkingDay ?? false,
+          closedLabel: res?.closedLabel ?? null,
+          slots: (res?.availableTimes ?? []).slice(0, 8),
+        };
+      }),
     };
   } catch (error) {
     console.error("[public-data] getPublicBarberBySlug fallback:", error);
@@ -309,6 +380,12 @@ export async function getPublicBarberBySlug(slug: string): Promise<{
       barber,
       reviews: barber ? getReviewsForBarber(barber.id) : [],
       services: SERVICES.slice(0, 6),
+      upcomingSlotGroups: fallbackDays.map((day) => ({
+        day,
+        isWorkingDay: true,
+        closedLabel: null,
+        slots: ["11:00", "12:30", "15:00", "16:30", "18:00"],
+      })),
     };
   }
 }
@@ -368,7 +445,7 @@ export async function getPublicHomeData(): Promise<{
       nextSlot: {
         barber: primaryBarber,
         service: primaryService,
-        dateLabel: "Сегодня",
+        dateLabel: primaryBarber.nextSlotLabel.split(" · ")[0] ?? "Сегодня",
         time: primaryBarber.nextSlotTime,
       },
     };

@@ -68,14 +68,14 @@
 ---
 
 ## Этап 4: Движок расчёта слотов, единый Booking API и тесты овербукинга
-- [ ] Реализовать хелперы времени `src/lib/time.ts` (`Asia/Tashkent`) и `src/lib/validation.ts`
-- [ ] Реализовать генератор слотов `src/lib/slots.ts` (регулярный график, обед, все 5 типов исключений: `DAY_OFF`, `VACATION`, `SICK_LEAVE`, `CUSTOM_HOURS`, `EXTRA_BREAK`, буфер времени, активные брони)
-- [ ] Реализовать единый `src/lib/booking-service.ts` (`createBooking`, `rescheduleBooking`, `cancelBooking`, перехват PostgreSQL `23P01` → `409 Conflict` с возвратом свежих слотов)
-- [ ] Реализовать публичные API: `/api/services`, `/api/barbers`, `/api/barbers/[slug]`, `/api/slots`, `/api/bookings`, `/api/reviews`
-- [ ] Подключить реальный API и живые свободные слоты к `/booking` (включая обработку `409` и автообновление слотов), `/`, `/barbers` и `/barbers/[slug]`
-- [ ] Написать unit-тесты расчёта слотов (`tests/slots.test.ts`)
-- [ ] Написать интеграционный тест параллельного бронирования одного слота (`Promise.all` → ровно 1 успех, остальные `409`)
-- [ ] Прогнать проверки: `lint`, `tsc --noEmit`, `vitest`, `build`
+- [x] Реализовать хелперы времени `src/lib/time.ts` (`Asia/Tashkent`) и `src/lib/validation.ts`
+- [x] Реализовать генератор слотов `src/lib/slots.ts` (регулярный график, обед, все 5 типов исключений: `DAY_OFF`, `VACATION`, `SICK_LEAVE`, `CUSTOM_HOURS`, `EXTRA_BREAK`, буфер времени, активные брони)
+- [x] Реализовать единый `src/lib/booking-service.ts` (`createBooking`, `rescheduleBooking`, `cancelBooking`, перехват PostgreSQL `23P01` → `409 Conflict` с возвратом свежих слотов)
+- [x] Реализовать публичные API: `/api/services`, `/api/barbers`, `/api/barbers/[slug]`, `/api/slots`, `/api/bookings`, `/api/reviews`
+- [x] Подключить реальный API и живые свободные слоты к `/booking` (включая обработку `409` и автообновление слотов), `/`, `/barbers` и `/barbers/[slug]`
+- [x] Написать unit-тесты расчёта слотов (`tests/slots.test.ts`)
+- [x] Написать интеграционный тест параллельного бронирования одного слота (`Promise.all` → ровно 1 успех, остальные `409`)
+- [x] Прогнать проверки: `lint`, `tsc --noEmit`, `vitest`, `build`
 
 ---
 

@@ -12,10 +12,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BarberPortfolioSlider } from "@/components/site/BarberPortfolioSlider";
 import { formatPriceUzs, siteConfig } from "@/config/site";
-import {
-  getMockSlotsForBarberDate,
-  getMockUpcomingDays,
-} from "@/data/mock-barbershop";
 import { getPublicBarberBySlug, getPublicBarbers } from "@/lib/public-data";
 
 export const revalidate = 60;
@@ -47,20 +43,16 @@ export default async function BarberProfilePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { barber, reviews, services: barberServices } =
-    await getPublicBarberBySlug(slug);
+  const {
+    barber,
+    reviews,
+    services: barberServices,
+    upcomingSlotGroups: slotGroups,
+  } = await getPublicBarberBySlug(slug);
 
   if (!barber) {
     notFound();
   }
-
-  const upcomingDays = getMockUpcomingDays(2);
-  const slotGroups = upcomingDays.map((day) => ({
-    day,
-    slots: getMockSlotsForBarberDate(barber.slug, day.iso)
-      .filter((slot) => slot.available)
-      .slice(0, 6),
-  }));
 
   return (
     <div className="bg-canvas pb-24 pt-28 sm:pb-32 sm:pt-36">
@@ -193,7 +185,7 @@ export default async function BarberProfilePage({
           </div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {slotGroups.map(({ day, slots }) => (
+            {slotGroups.map(({ day, isWorkingDay, closedLabel, slots }) => (
               <div
                 key={day.iso}
                 className="border border-white/[0.09] bg-surface p-6"
@@ -204,17 +196,28 @@ export default async function BarberProfilePage({
                     {day.dayNumber} {day.monthShort}
                   </span>
                 </div>
-                <div className="mt-5 flex flex-wrap gap-2.5">
-                  {slots.map((slot) => (
-                    <Link
-                      key={`${day.iso}-${slot.time}`}
-                      href={`/booking?barber=${barber.slug}&date=${day.iso}&time=${encodeURIComponent(slot.time)}`}
-                      className="rounded-full border border-white/[0.14] bg-elevated px-4 py-2 font-mono text-xs text-ivory transition font-tabular hover:border-brass hover:bg-brass hover:text-[#080808]"
-                    >
-                      {slot.time}
-                    </Link>
-                  ))}
-                </div>
+                {!isWorkingDay ? (
+                  <p className="mt-5 text-sm text-ash">
+                    {closedLabel ?? "В этот день нет рабочих часов."}
+                  </p>
+                ) : slots.length === 0 ? (
+                  <p className="mt-5 text-sm text-ash">
+                    Все окна на этот день заняты. Посмотрите другие даты на
+                    странице записи.
+                  </p>
+                ) : (
+                  <div className="mt-5 flex flex-wrap gap-2.5">
+                    {slots.map((time) => (
+                      <Link
+                        key={`${day.iso}-${time}`}
+                        href={`/booking?barber=${barber.slug}&date=${day.iso}&time=${encodeURIComponent(time)}`}
+                        className="rounded-full border border-white/[0.14] bg-elevated px-4 py-2 font-mono text-xs text-ivory transition font-tabular hover:border-brass hover:bg-brass hover:text-[#080808]"
+                      >
+                        {time}
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>

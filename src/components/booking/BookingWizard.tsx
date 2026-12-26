@@ -2,12 +2,14 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
   Calendar,
   Check,
   Clock,
   CreditCard,
+  Loader2,
   Send,
   Star,
   User,
@@ -15,11 +17,10 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { formatPriceUzs, siteConfig } from "@/config/site";
 import {
-  getMockSlotsForBarberDate,
   getMockUpcomingDays,
   type BarberItem,
   type ServiceCategoryItem,
@@ -46,18 +47,19 @@ const STEPS = [
 
 type PaymentPreference = "ON_SITE" | "PAYCOM_TG";
 
-function makeBookingCode(): string {
-  const num = Math.floor(1000 + Math.random() * 9000);
-  return `NC-${num}`;
+interface ApiSlot {
+  time: string;
+  available: boolean;
+  period: "morning" | "day" | "evening";
 }
 
-function makeLinkToken(): string {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  let result = "";
-  for (let i = 0; i < 16; i++) {
-    result += chars[Math.floor(Math.random() * chars.length)] ?? "x";
-  }
-  return result;
+interface SlotsPayload {
+  isWorkingDay: boolean;
+  closedLabel: string | null;
+  durationMinutes: number;
+  priceUzs: number;
+  slots: ApiSlot[];
+  availableTimes: string[];
 }
 
 interface BookingWizardProps {
@@ -72,10 +74,16 @@ export function BookingWizard({
   barbers,
 }: BookingWizardProps) {
   const searchParams = useSearchParams();
-  const upcomingDays = useMemo(() => getMockUpcomingDays(7), []);
+  const upcomingDays = useMemo(() => getMockUpcomingDays(10), []);
 
-  const findService = (slug: string) => services.find((s) => s.slug === slug);
-  const findBarber = (slug: string) => barbers.find((b) => b.slug === slug);
+  const findService = useCallback(
+    (slug: string) => services.find((s) => s.slug === slug),
+    [services],
+  );
+  const findBarber = useCallback(
+    (slug: string) => barbers.find((b) => b.slug === slug),
+    [barbers],
+  );
 
   const initialService = findService(searchParams.get("service") ?? "");
   const initialBarber = findBarber(searchParams.get("barber") ?? "");
@@ -106,14 +114,26 @@ export function BookingWizard({
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentPreference>("ON_SITE");
 
+  const [slotsData, setSlotsData] = useState<SlotsPayload | null>(null);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
+
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("+998 ");
   const [clientComment, setClientComment] = useState("");
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const [confirmed, setConfirmed] = useState<{
-    code: string;
-    token: string;
+    publicCode: string;
+    linkToken: string;
+    priceUzs: number;
+    durationMinutes: number;
+    barberName: string;
+    serviceName: string;
+    date: string;
+    time: string;
   } | null>(null);
 
   const selectedService = findService(selectedServiceSlug);
@@ -130,19 +150,96 @@ export function BookingWizard({
       ? services
       : services.filter((s) => s.categorySlug === categoryFilter);
 
-  const slots = useMemo(
-    () => getMockSlotsForBarberDate(effectiveBarberSlug, selectedDate),
-    [effectiveBarberSlug, selectedDate],
-  );
+  const fetchSlots = useCallback(async (barberSlug: string, serviceSlug: string, date: string) => {
+    if (!barberSlug || !date) return;
+    setSlotsLoading(true);
+    setSlotsError(null);
+    try {
+      const params = new URLSearchParams({
+        barberSlug,
+        date,
+      });
+      if (serviceSlug) {
+        params.set("serviceSlug", serviceSlug);
+      }
+      const res = await fetch(`/api/slots?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setSlotsError(json.error ?? "Не удалось загрузить свободные слоты");
+        setSlotsData(null);
+      } else {
+        setSlotsData(json as SlotsPayload);
+      }
+    } catch {
+      setSlotsError("Ошибка сети при загрузке слотов. Попробуйте снова.");
+      setSlotsData(null);
+    } finally {
+      setSlotsLoading(false);
+    }
+  }, []);
 
-  const morningSlots = slots.filter((s) => s.period === "morning");
-  const daySlots = slots.filter((s) => s.period === "day");
-  const eveningSlots = slots.filter((s) => s.period === "evening");
+  useEffect(() => {
+    if (step !== 3 || !effectiveBarberSlug || !selectedDate) return;
+
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      barberSlug: effectiveBarberSlug,
+      date: selectedDate,
+    });
+    if (selectedServiceSlug) {
+      params.set("serviceSlug", selectedServiceSlug);
+    }
+
+    fetch(`/api/slots?${params.toString()}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const json = await res.json();
+        if (controller.signal.aborted) return;
+        if (!res.ok) {
+          setSlotsError(json.error ?? "Не удалось загрузить свободные слоты");
+          setSlotsData(null);
+        } else {
+          setSlotsError(null);
+          setSlotsData(json as SlotsPayload);
+        }
+        setSlotsLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (controller.signal.aborted) return;
+        setSlotsError("Ошибка сети при загрузке слотов. Попробуйте снова.");
+        setSlotsData(null);
+        setSlotsLoading(false);
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [step, effectiveBarberSlug, selectedServiceSlug, selectedDate]);
+
+  const activeSlots = slotsData?.slots ?? [];
+  const morningSlots = activeSlots.filter((s) => s.period === "morning");
+  const daySlots = activeSlots.filter((s) => s.period === "day");
+  const eveningSlots = activeSlots.filter((s) => s.period === "evening");
 
   const activeDayMeta = upcomingDays.find((d) => d.iso === selectedDate);
+  const displayPriceUzs =
+    slotsData?.priceUzs && slotsData.priceUzs > 0
+      ? slotsData.priceUzs
+      : selectedService?.priceUzs ?? 0;
+  const displayDuration =
+    slotsData?.durationMinutes && slotsData.durationMinutes > 0
+      ? slotsData.durationMinutes
+      : selectedService?.durationMinutes ?? 0;
 
-  const handleConfirm = (event: React.FormEvent) => {
+  const handleConfirm = async (event: React.FormEvent) => {
     event.preventDefault();
+    setSubmitError(null);
+
     const parsed = clientFormSchema.safeParse({
       name: clientName,
       phone: clientPhone,
@@ -160,11 +257,63 @@ export function BookingWizard({
     }
 
     setFormErrors({});
-    setConfirmed({
-      code: makeBookingCode(),
-      token: makeLinkToken(),
-    });
-    setStep(5);
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          barberSlug: effectiveBarberSlug,
+          serviceSlug: selectedServiceSlug,
+          date: selectedDate,
+          time: selectedTime,
+          clientName: parsed.data.name,
+          clientPhone: parsed.data.phone,
+          comment: parsed.data.comment || undefined,
+          paymentMethod,
+          source: "WEB",
+        }),
+      });
+
+      const json = await res.json();
+
+      if (res.status === 409) {
+        setSubmitError(
+          json.error ?? "Этот слот только что заняли. Выберите другое время.",
+        );
+        if (json.freshSlots) {
+          setSlotsData(json.freshSlots as SlotsPayload);
+        } else {
+          await fetchSlots(effectiveBarberSlug, selectedServiceSlug, selectedDate);
+        }
+        setSelectedTime("");
+        setStep(3);
+        return;
+      }
+
+      if (!res.ok) {
+        setSubmitError(json.error ?? "Не удалось создать запись.");
+        return;
+      }
+
+      const b = json.booking;
+      setConfirmed({
+        publicCode: b.publicCode,
+        linkToken: b.linkToken,
+        priceUzs: b.priceUzs,
+        durationMinutes: b.durationMinutes,
+        barberName: b.barber.name,
+        serviceName: b.service.name,
+        date: b.date,
+        time: b.time,
+      });
+      setStep(5);
+    } catch {
+      setSubmitError("Ошибка соединения с сервером. Попробуйте ещё раз.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleReset = () => {
@@ -172,10 +321,12 @@ export function BookingWizard({
     setSelectedServiceSlug("");
     setSelectedBarberSlug("");
     setSelectedTime("");
+    setSlotsData(null);
     setClientName("");
     setClientPhone("+998 ");
     setClientComment("");
     setFormErrors({});
+    setSubmitError(null);
     setStep(1);
   };
 
@@ -193,7 +344,6 @@ export function BookingWizard({
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
       {/* Левая колонка: шаги */}
       <div className="lg:col-span-8">
-        {/* Прогресс-бар шагов */}
         <ol className="mb-10 flex flex-wrap items-center gap-2 border-b border-white/[0.09] pb-6 sm:gap-3">
           {STEPS.map((item) => {
             const isActive = item.id === step;
@@ -226,6 +376,13 @@ export function BookingWizard({
             );
           })}
         </ol>
+
+        {submitError && step === 3 ? (
+          <div className="mb-6 flex items-start gap-3 border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <p>{submitError}</p>
+          </div>
+        ) : null}
 
         <AnimatePresence mode="wait">
           {/* Шаг 1: Выбор услуги */}
@@ -280,6 +437,7 @@ export function BookingWizard({
                       type="button"
                       onClick={() => {
                         setSelectedServiceSlug(service.slug);
+                        setSlotsData(null);
                         setStep(2);
                       }}
                       className={cn(
@@ -346,6 +504,7 @@ export function BookingWizard({
                 type="button"
                 onClick={() => {
                   setSelectedBarberSlug("any");
+                  setSelectedTime("");
                   setStep(3);
                 }}
                 className={cn(
@@ -364,7 +523,7 @@ export function BookingWizard({
                       Любой свободный мастер
                     </p>
                     <p className="text-xs text-ash">
-                      Покажем самые ранние доступные окна в зале
+                      Подберём ближайшего доступного барбера
                     </p>
                   </div>
                 </div>
@@ -381,6 +540,7 @@ export function BookingWizard({
                       onClick={() => {
                         setSelectedBarberSlug(barber.slug);
                         setSelectedTime("");
+                        setSubmitError(null);
                         setStep(3);
                       }}
                       className={cn(
@@ -423,7 +583,7 @@ export function BookingWizard({
             </motion.div>
           ) : null}
 
-          {/* Шаг 3: Дата и свободные слоты */}
+          {/* Шаг 3: Дата и реальные свободные слоты */}
           {step === 3 ? (
             <motion.div
               key="step-3"
@@ -456,6 +616,7 @@ export function BookingWizard({
                       onClick={() => {
                         setSelectedDate(day.iso);
                         setSelectedTime("");
+                        setSubmitError(null);
                       }}
                       className={cn(
                         "flex min-w-[92px] shrink-0 flex-col items-center border px-4 py-3 transition",
@@ -488,54 +649,84 @@ export function BookingWizard({
                 })}
               </div>
 
-              <div className="mt-8 space-y-6">
-                {[
-                  { title: "Утро", items: morningSlots },
-                  { title: "День", items: daySlots },
-                  { title: "Вечер", items: eveningSlots },
-                ].map((group) => (
-                  <div key={group.title}>
-                    <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ash">
-                      {group.title}
-                    </p>
-                    <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
-                      {group.items.map((slot) => {
-                        const isSelected = selectedTime === slot.time;
-                        return (
-                          <button
-                            key={slot.time}
-                            type="button"
-                            disabled={!slot.available}
-                            onClick={() => {
-                              setSelectedTime(slot.time);
-                              setStep(4);
-                            }}
-                            className={cn(
-                              "border py-3 font-mono text-xs transition font-tabular",
-                              !slot.available
-                                ? "cursor-not-allowed border-white/[0.05] bg-surface/40 text-white/25 line-through"
-                                : isSelected
-                                  ? "border-brass bg-brass text-[#080808] font-semibold"
-                                  : "border-white/[0.12] bg-surface text-ivory hover:border-brass hover:text-brass",
-                            )}
-                          >
-                            {slot.time}
-                          </button>
-                        );
-                      })}
-                    </div>
+              <div className="mt-8">
+                {slotsLoading ? (
+                  <div className="flex items-center justify-center gap-3 border border-white/[0.08] bg-surface py-16 text-sm text-ash">
+                    <Loader2 className="h-4 w-4 animate-spin text-brass" />
+                    <span>Рассчитываем свободные окна...</span>
                   </div>
-                ))}
+                ) : slotsError ? (
+                  <div className="border border-red-500/30 bg-red-500/10 p-6 text-sm text-red-200">
+                    {slotsError}
+                  </div>
+                ) : slotsData && !slotsData.isWorkingDay ? (
+                  <div className="border border-white/[0.1] bg-surface p-8 text-center">
+                    <p className="font-display text-2xl text-ivory">
+                      {slotsData.closedLabel ?? "В этот день мастер не работает"}
+                    </p>
+                    <p className="mt-2 text-sm text-ash">
+                      Выберите другую дату выше или вернитесь и выберите другого
+                      мастера.
+                    </p>
+                  </div>
+                ) : activeSlots.length === 0 ? (
+                  <div className="border border-white/[0.1] bg-surface p-8 text-center">
+                    <p className="font-display text-2xl text-ivory">
+                      Свободных окон не осталось
+                    </p>
+                    <p className="mt-2 text-sm text-ash">
+                      Попробуйте выбрать соседнюю дату или другого мастера.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {[
+                      { title: "Утро", items: morningSlots },
+                      { title: "День", items: daySlots },
+                      { title: "Вечер", items: eveningSlots },
+                    ]
+                      .filter((g) => g.items.length > 0)
+                      .map((group) => (
+                        <div key={group.title}>
+                          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-ash">
+                            {group.title}
+                          </p>
+                          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+                            {group.items.map((slot) => {
+                              const isSelected = selectedTime === slot.time;
+                              return (
+                                <button
+                                  key={slot.time}
+                                  type="button"
+                                  disabled={!slot.available}
+                                  onClick={() => {
+                                    setSelectedTime(slot.time);
+                                    setSubmitError(null);
+                                    setStep(4);
+                                  }}
+                                  className={cn(
+                                    "border py-3 font-mono text-xs transition font-tabular",
+                                    !slot.available
+                                      ? "cursor-not-allowed border-white/[0.05] bg-surface/40 text-white/25 line-through"
+                                      : isSelected
+                                        ? "border-brass bg-brass text-[#080808] font-semibold"
+                                        : "border-white/[0.12] bg-surface text-ivory hover:border-brass hover:text-brass",
+                                  )}
+                                >
+                                  {slot.time}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
               </div>
-
-              <p className="mt-6 font-mono text-[10px] text-ash">
-                * Демо-расписание: живые слоты с защитой PostgreSQL от
-                двойного бронирования подключатся на Этапах 3–4.
-              </p>
             </motion.div>
           ) : null}
 
-          {/* Шаг 4: Данные клиента */}
+          {/* Шаг 4: Данные клиента и реальное создание брони */}
           {step === 4 ? (
             <motion.form
               key="step-4"
@@ -559,6 +750,13 @@ export function BookingWizard({
                   Назад
                 </button>
               </div>
+
+              {submitError ? (
+                <div className="flex items-start gap-3 border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                  <p>{submitError}</p>
+                </div>
+              ) : null}
 
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <label className="block">
@@ -650,7 +848,9 @@ export function BookingWizard({
                     <CreditCard className="h-4 w-4 text-brass" />
                     <div>
                       <p className="text-sm font-medium">Paycom в Telegram</p>
-                      <p className="text-[11px] text-ash">Счёт придёт в боте</p>
+                      <p className="text-[11px] text-ash">
+                        Hold слота 15 мин, счёт в боте
+                      </p>
                     </div>
                   </button>
                 </div>
@@ -658,10 +858,20 @@ export function BookingWizard({
 
               <button
                 type="submit"
-                className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-brass px-8 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#080808] transition hover:bg-brass-hover sm:w-auto"
+                disabled={submitting}
+                className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-brass px-8 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#080808] transition hover:bg-brass-hover disabled:opacity-60 sm:w-auto"
               >
-                <span>Подтвердить запись</span>
-                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Бронируем слот...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Подтвердить запись</span>
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </>
+                )}
               </button>
             </motion.form>
           ) : null}
@@ -680,17 +890,18 @@ export function BookingWizard({
               </div>
 
               <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.24em] text-brass">
-                Запись создана · {confirmed.code}
+                Запись подтверждена · {confirmed.publicCode}
               </p>
               <h2 className="mt-2 font-display text-4xl text-ivory sm:text-5xl">
-                Ждём вас в <span className="italic text-brass">{siteConfig.name}</span>
+                Ждём вас в{" "}
+                <span className="italic text-brass">{siteConfig.name}</span>
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone">
-                Мы закрепили выбранное окно. Нажмите кнопку ниже, чтобы
-                получать напоминания за 24 часа и за 1 час до визита в
-                Telegram-боте
+                Слот закреплён в базе данных с защитой от двойного бронирования.
+                Нажмите кнопку ниже, чтобы получать напоминания за 24 часа и за
+                1 час до визита в Telegram-боте
                 {paymentMethod === "PAYCOM_TG"
-                  ? " и завершить оплату через Paycom."
+                  ? " и завершить оплату через Paycom (слот удерживается 15 минут)."
                   : "."}
               </p>
 
@@ -699,41 +910,36 @@ export function BookingWizard({
                   <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-ash">
                     Услуга
                   </span>
-                  <p className="mt-1 text-ivory">
-                    {selectedService?.name ?? "Не выбрана"}
-                  </p>
+                  <p className="mt-1 text-ivory">{confirmed.serviceName}</p>
                 </div>
                 <div>
                   <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-ash">
                     Мастер
                   </span>
-                  <p className="mt-1 text-ivory">
-                    {isAnyBarber
-                      ? `Любой мастер (${selectedBarber?.name})`
-                      : selectedBarber?.name}
-                  </p>
+                  <p className="mt-1 text-ivory">{confirmed.barberName}</p>
                 </div>
                 <div>
                   <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-ash">
                     Дата и время
                   </span>
                   <p className="mt-1 font-mono text-ivory font-tabular">
-                    {activeDayMeta?.label ?? selectedDate} · {selectedTime}
+                    {activeDayMeta?.label ?? confirmed.date} · {confirmed.time}
                   </p>
                 </div>
                 <div>
                   <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-ash">
-                    Клиент
+                    Стоимость
                   </span>
-                  <p className="mt-1 text-ivory">
-                    {clientName} · {clientPhone}
+                  <p className="mt-1 font-mono text-brass font-tabular">
+                    {formatPriceUzs(confirmed.priceUzs)} ·{" "}
+                    {confirmed.durationMinutes} мин
                   </p>
                 </div>
               </div>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <a
-                  href={`https://t.me/${siteConfig.telegramBotUsername}?start=booking_${confirmed.token}`}
+                  href={`https://t.me/${siteConfig.telegramBotUsername}?start=booking_${confirmed.linkToken}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-full bg-brass px-7 py-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#080808] transition hover:bg-brass-hover"
@@ -775,9 +981,9 @@ export function BookingWizard({
               <dd className="mt-1.5 text-ivory">
                 {selectedService ? selectedService.name : "Пока не выбрана"}
               </dd>
-              {selectedService ? (
+              {displayDuration > 0 ? (
                 <p className="mt-1 font-mono text-xs text-stone font-tabular">
-                  {selectedService.durationMinutes} мин
+                  {displayDuration} мин
                 </p>
               ) : null}
             </div>
@@ -790,7 +996,7 @@ export function BookingWizard({
                 {!selectedBarberSlug
                   ? "Пока не выбран"
                   : isAnyBarber
-                    ? "Любой свободный мастер"
+                    ? `Любой мастер (${selectedBarber?.name})`
                     : selectedBarber?.name}
               </dd>
             </div>
@@ -812,9 +1018,7 @@ export function BookingWizard({
                 Итого
               </dt>
               <dd className="font-mono text-xl text-brass font-tabular">
-                {selectedService
-                  ? formatPriceUzs(selectedService.priceUzs)
-                  : "—"}
+                {displayPriceUzs > 0 ? formatPriceUzs(displayPriceUzs) : "—"}
               </dd>
             </div>
           </dl>

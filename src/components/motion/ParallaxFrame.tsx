@@ -29,7 +29,7 @@ export function ParallaxFrame({
     <div ref={ref} className={cn("relative overflow-hidden", className)}>
       <motion.div
         style={prefersReducedMotion ? undefined : { y }}
-        className="h-[116%] w-full -translate-y-[8%] will-change-transform"
+        className="relative h-[116%] w-full -translate-y-[8%] will-change-transform"
       >
         {children}
       </motion.div>
