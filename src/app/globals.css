@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #080808;
+  --bg-surface: #0e0e10;
+  --bg-elevated: #151517;
+  --text-primary: #f4f1ea;
+  --text-secondary: #c9c3b8;
+  --text-muted: #9a958c;
+  --accent-brass: #c9a46c;
+  --accent-brass-hover: #d8b780;
+  --border-hairline: rgba(244, 241, 234, 0.09);
+  --border-strong: rgba(244, 241, 234, 0.18);
+  --status-success: #4e8a6e;
+  --status-warn: #c98e4b;
+  --status-danger: #b4534e;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-ivory: var(--text-primary);
+  --color-stone: var(--text-secondary);
+  --color-ash: var(--text-muted);
+  --color-brass: var(--accent-brass);
+  --color-brass-hover: var(--accent-brass-hover);
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-manrope), "Manrope", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: rgba(201, 164, 108, 0.32);
+  color: var(--text-primary);
+}
+
+/* Тонкое киноплёночное зерно для глубины тёмных поверхностей */
+.noise-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  opacity: 0.032;
+  background-image: radial-gradient(
+    rgba(244, 241, 234, 0.9) 0.55px,
+    transparent 0.55px
+  );
+  background-size: 3px 3px;
+  mix-blend-mode: overlay;
+}
+
+/* Кастомный скроллбар */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(244, 241, 234, 0.16);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-brass);
+}
+
+/* Тёмный фильтр для встроенной интерактивной карты */
+.map-dark-filter {
+  filter: grayscale(100%) invert(94%) contrast(92%) brightness(88%) sepia(10%);
+}
+
+/* Бесшовная бегущая строка */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrapper:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Табличные числа для цен, индексов и слотов времени */
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+}
