@@ -5,6 +5,11 @@ import {
   PaymentMethod,
   PaymentStatus,
 } from "@prisma/client";
+import {
+  notifyBookingCancelled,
+  notifyBookingCreated,
+  notifyBookingRescheduled,
+} from "@/bot/notifications";
 import { prisma } from "@/lib/prisma";
 import {
   findAlternativeOptions,
@@ -233,6 +238,10 @@ export async function createBooking(input: CreateBookingInput) {
       },
     });
 
+    await notifyBookingCreated(booking).catch((err) => {
+      console.error("[notifyBookingCreated]", err);
+    });
+
     return booking;
   } catch (error) {
     if (isExclusionViolationError(error)) {
@@ -304,7 +313,7 @@ export async function rescheduleBooking(params: {
   const endsAt = new Date(startsAt.getTime() + existing.durationMinutes * 60_000);
 
   try {
-    return await prisma.booking.update({
+    const updated = await prisma.booking.update({
       where: { id: existing.id },
       data: { startsAt, endsAt },
       include: {
@@ -313,6 +322,12 @@ export async function rescheduleBooking(params: {
         client: { select: { id: true, name: true, phone: true, telegramChatId: true } },
       },
     });
+
+    await notifyBookingRescheduled(updated).catch((err) => {
+      console.error("[notifyBookingRescheduled]", err);
+    });
+
+    return updated;
   } catch (error) {
     if (isExclusionViolationError(error)) {
       const freshSlots = await getBarberDaySlots({
@@ -357,7 +372,7 @@ export async function cancelBooking(params: {
     throw new BookingValidationError("Нельзя отменить уже завершённый визит");
   }
 
-  return prisma.booking.update({
+  const cancelled = await prisma.booking.update({
     where: { id: existing.id },
     data: {
       status: BookingStatus.CANCELLED,
@@ -370,4 +385,10 @@ export async function cancelBooking(params: {
       client: { select: { id: true, name: true, phone: true, telegramChatId: true } },
     },
   });
+
+  await notifyBookingCancelled(cancelled, params.reason).catch((err) => {
+    console.error("[notifyBookingCancelled]", err);
+  });
+
+  return cancelled;
 }

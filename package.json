@@ -11,6 +11,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "bot:dev": "tsx --env-file=.env scripts/bot-polling.ts",
     "test": "vitest run"
   },
   "dependencies": {

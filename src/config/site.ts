@@ -1,3 +1,6 @@
+const telegramBotUsername =
+  process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.trim() || "noirbarbershop17_bot";
+
 export const siteConfig = {
   name: "NOIR CUT",
   shortName: "NC",
@@ -15,9 +18,9 @@ export const siteConfig = {
   openHour: 10,
   closeHour: 21,
   workingHoursLabel: "Ежедневно · 10:00 — 21:00",
-  telegramBotUsername: "noircut_bot",
-  telegramBotUrl: "https://t.me/noircut_bot",
-  telegramMiniAppUrl: "https://t.me/noircut_bot/app",
+  telegramBotUsername,
+  telegramBotUrl: `https://t.me/${telegramBotUsername}`,
+  telegramMiniAppUrl: `https://t.me/${telegramBotUsername}/app`,
   instagramUrl: "https://instagram.com/noircut.tashkent",
   instagramHandle: "@noircut.tashkent",
   mapEmbedUrl:
